@@ -17,7 +17,6 @@ struct TensorOps {
   static Tensor ReLU(const Tensor& t);
   static Tensor ReLUPrime(const Tensor& t);
   static Tensor softmax(const Tensor& t, int dim);
-  static Tensor softmax(const Tensor& t);
 };
 
 #endif

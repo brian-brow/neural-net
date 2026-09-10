@@ -2,8 +2,8 @@
 
 
 Layer::Layer(int in, int out, Activation activation)
-  : W({out, in}), dW({out, in}), b({out, 1}), db({out, 1}),
-    ak({in, 1}), z({out, 1}), aj({out, 1})
+  : W({in, out}), dW({in, out}), b({1, out}), db({1, out}),
+    ak({1, in}), z({1, out}), aj({1, out})
 {
   this->activation = activation;
   W.randomize();
@@ -27,11 +27,11 @@ void Layer::setBias(const Tensor& _b)
 void Layer::forward(const Tensor& input)
 {
   this->ak = input;
-  this->z = TensorOps::matmul(W, input) + b;
+  this->z = TensorOps::matmul(input, W) + b;
   if (activation == Activation::ReLU) {
     this->aj = TensorOps::ReLU(this->z);
   } else {
-    this->aj = TensorOps::softmax(this->z);
+    this->aj = TensorOps::softmax(this->z, z.getNDims() - 1);
   }
 }
 
@@ -45,8 +45,8 @@ Tensor Layer::backward(const Tensor& gradOutput)
     errOutput = gradOutput;
   }
   this->db = db + errOutput;
-  this->dW = dW + TensorOps::matmul(errOutput, ak.transpose());
-  return TensorOps::matmul(W.transpose(), errOutput);
+  this->dW = dW + TensorOps::matmul(ak.transpose(), errOutput);
+  return TensorOps::matmul(errOutput, W.transpose());
 }
 
 

@@ -203,14 +203,3 @@ Tensor TensorOps::softmax(const Tensor& t, int dim)
 
   return out;
 }
-
-
-// Activations are column vectors with batch dims on the left, which matmul's
-// convention already forces -- so the classes are always at ndim-2.
-Tensor TensorOps::softmax(const Tensor& t)
-{
-  assert(t.ndim >= 2);
-  assert(t.shapes[t.ndim - 1] == 1);
-
-  return softmax(t, t.ndim - 2);
-}

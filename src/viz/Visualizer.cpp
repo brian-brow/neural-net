@@ -308,11 +308,11 @@ std::vector<Visualizer::Column> Visualizer::layout(
 {
   // Last entry is the target, which is drawn but never wired to anything.
   std::vector<int> counts;
-  counts.push_back(input.getDims()[0]);
+  counts.push_back(input.getDims()[1]);
   for (const Layer& l : net) {
-    counts.push_back(l.getOutput().getDims()[0]);
+    counts.push_back(l.getOutput().getDims()[1]);
   }
-  counts.push_back(target.getDims()[0]);
+  counts.push_back(target.getDims()[1]);
 
   auto size = window.getSize();
   float usableW = size.x - 2 * MARGIN;
@@ -419,7 +419,7 @@ void Visualizer::drawInputImage(const Tensor& input)
       sf::RectangleShape pixel({cell + 0.5f, cell + 0.5f});
       pixel.setPosition({inputImage.topLeft.x + cell * c,
                          inputImage.topLeft.y + cell * r});
-      pixel.setFillColor(activationColor(input.at({r * side + c, 0})));
+      pixel.setFillColor(activationColor(input.at({0, r * side + c})));
 
       window.draw(pixel);
     }
@@ -540,7 +540,7 @@ void Visualizer::render(const Tensor& input, const std::vector<Layer>& net,
 
     for (const Slot& out : to.slots) {
       for (const Slot& in : from.slots) {
-        float w = W.at({out.index, in.index});
+        float w = W.at({in.index, out.index});
         float strength = scale > 0.0f ? std::abs(w) / scale : 0.0f;
         float thickness = MIN_THICK + (MAX_THICK - MIN_THICK) * strength;
 
@@ -557,7 +557,7 @@ void Visualizer::render(const Tensor& input, const std::vector<Layer>& net,
       sf::CircleShape node(nodeRadius);
       node.setOrigin({nodeRadius, nodeRadius});
       node.setPosition(slot.pos);
-      node.setFillColor(activationColor(values[c]->at({slot.index, 0})));
+      node.setFillColor(activationColor(values[c]->at({0, slot.index})));
       node.setOutlineThickness(1.5f);
       node.setOutlineColor(outline);
 

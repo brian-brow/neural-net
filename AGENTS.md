@@ -38,6 +38,10 @@ don't spend Brian's review time on it.
 Working and tested end to end: an MLP trains on MNIST through the `Tensor` path
 (`{784,128,64,10}` reaches ~88% in 3 epochs on a 6k subset).
 
+**Roadmap step 1 is done.** The layout is batch-leading — see `## Layout` below.
+Save format is at v2; v1 files (column-vector `W`) are rejected by `Network::load`
+rather than silently reloading transposed.
+
 `Matrix` / `MatrixOps` are the previous implementation. They still compile and
 `Metrics.h` still carries an `argmax(const Matrix&)` overload, but nothing on the
 live path uses them. They are dead code kept deliberately for now.
@@ -153,14 +157,38 @@ heads, dk, seq)` is the attention shape, and it already works.
 
 ---
 
+## Layout: batch-leading, `(batch, features)`
+
+Activations are `(N, features)`, weights `(in, out)`, biases `(1, out)`. **N is
+currently pinned at 1** — batching itself is roadmap step 2.
+
+```
+forward:  matmul(x (N,in),  W (in,out))   ->  (N, out)
+dW:       matmul(xᵀ (in,N), err (N,out))  ->  (in, out)   batch contracted, no reduction
+db:       column sum of err (N,out)       ->  (1, out)    still a bare += at N=1
+```
+
+Batch leads because CNNs are `(N,C,H,W)` and attention is `(batch, heads, seq,
+dk)` — both put batch first and both need multiple batch dims, which is what
+`matmul` already targets. `xᵀ` is a free view, so the forward and the weight
+gradient are each a single GEMM, and `dW` contracts the batch rather than
+accumulating N outer products.
+
+The column-vector layout `(features, 1)` is gone. Anything still written against
+it — a `(features, 1)` shape, `at({i, 0})`, `W` as `(out, in)` — is stale and
+predates this.
+
+---
+
 ## Activations
 
 - `ReLU` / `ReLUPrime` are elementwise maps through `addressOf`, so they work on
   views for free.
 - **`ReLUPrime` is a step, not a clamp.** Every positive input derives to 1
   regardless of magnitude. The derivative at exactly 0 is 0, matching `Matrix`.
-- **`softmax` takes an explicit `dim`.** The two-arg form is the real one; the
-  one-arg form exists only for the current column-vector layout and asserts it.
+- **`softmax` takes an explicit `dim`.** It is the only form; the one-arg
+  column-vector overload was removed with the layout flip. `Layer` passes
+  `ndim - 1`, the feature dim under `(N, features)`.
 - **There is deliberately no `softmaxPrime`.** Softmax is not elementwise — its
   Jacobian is `p_i(δ_ij − p_j)`, a full matrix. Chained with cross-entropy the
   whole thing collapses to `p − y`, which is what `crossEntropyPrime` returns and
@@ -177,9 +205,10 @@ Things that compile and are wrong, or that bit us once already:
 - **`operator*` on `Tensor` is hadamard, not matmul.** On `Matrix` it was matmul.
   `W * input` compiles and then asserts at runtime on mismatched shapes. Use
   `TensorOps::matmul`.
-- **The save/load header writes `in` then `out`.** `W` is `(out, in)`, so `save`
-  emits `dims[1], dims[0]`. Flip it and every saved network silently reloads
-  transposed.
+- **The save/load header writes `in` then `out`, and `W` is `(in, out)`.** So
+  `save` emits `dims[0], dims[1]` — the orders match, which is why the swap that
+  v1 needed looks like a missing line rather than a deleted one. Reintroduce it
+  and every saved network silently reloads transposed.
 - **`getDims()` returns by value.** Hoist it out of loops; leaving it in a loop
   condition allocates a vector per iteration.
 - **A `Layer` holds seven Tensors.** Copying one deep-copies all seven. Use
@@ -190,25 +219,6 @@ Things that compile and are wrong, or that bit us once already:
 ## Decided but not yet built
 
 These are settled design decisions, not open questions. Implement them this way.
-
-### Layout: batch-leading, `(batch, features)`
-
-The current column-vector layout `(features, 1)` is a dead end. CNNs are
-`(N,C,H,W)` and attention is `(batch, heads, seq, dk)` — both put batch first and
-both need multiple batch dims, which is exactly what `matmul` already targets.
-
-Under `(batch, features)` with weights stored `(in, out)`:
-
-```
-forward:  matmul(x (N,in),  W (in,out))   ->  (N, out)
-dW:       matmul(xᵀ (in,N), err (N,out))  ->  (in, out)   batch contracted, no reduction
-db:       column sum of err (N,out)       ->  (out,)
-```
-
-`xᵀ` is a free view, so both the forward and the weight gradient are single
-GEMMs. Consequences: `W` flips orientation, the save format changes, the
-column-vector convention dies, `softmax`'s one-arg overload is removed, and
-`reshape` becomes load-bearing (conv output feeding a linear layer).
 
 ### Broadcasting and reduce-sum are one feature
 
@@ -273,8 +283,8 @@ Worth linking OpenBLAS first: it's a few hours, typically 10–50× over the nai
 
 ## Roadmap
 
-1. Batch-leading layout
-2. Broadcasting **+** its reduce-sum
+1. ~~Batch-leading layout~~ — done
+2. Broadcasting **+** its reduce-sum ← **current**, itemized in `src/math/TODO.md`
 3. Autograd
 4. CNN — im2col turns convolution into the existing `matmul`, so it's a shape
    transform plus pooling, not a new kernel

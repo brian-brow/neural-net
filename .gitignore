@@ -1,10 +1,12 @@
-# Build output
-build/
-nn
+# Build output. Anchored with a leading slash so these only match at the repo
+# root -- an unanchored pattern matches at any depth, which is how data/ was
+# also hiding src/data/.
+/build/
+/nn
 
 # Datasets - fetch with scripts/fetch-mnist.sh
-data/
-weights.txt
+/data/
+/weights.txt
 
 # Compiled objects, dependency files, libraries
 *.o

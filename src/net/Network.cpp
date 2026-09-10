@@ -9,7 +9,7 @@ namespace {
 // Bumped whenever the file layout changes, so an old file fails loudly
 // instead of being read as garbage.
 const char* MAGIC = "nnweights";
-const int FORMAT_VERSION = 1;
+const int FORMAT_VERSION = 2;
 
 }  // namespace
 
@@ -65,20 +65,20 @@ Network Network::load(const std::string& path)
                                " for layer " + std::to_string(l));
     }
 
-    Tensor W({out, in});
-    for (int i = 0; i < out; i++) {
-      for (int j = 0; j < in; j++) {
+    Tensor W({in, out});
+    for (int i = 0; i < in; i++) {
+      for (int j = 0; j < out; j++) {
         float v = 0.0f;
         file >> v;
         W.setAt({i, j}, v);
       }
     }
 
-    Tensor b({out, 1});
+    Tensor b({1, out});
     for (int i = 0; i < out; i++) {
       float v = 0.0f;
       file >> v;
-      b.setAt({i, 0}, v);
+      b.setAt({0, i}, v);
     }
 
     // One check after the whole layer rather than per value, so a truncated
@@ -116,8 +116,8 @@ bool Network::isFinite() const
 
     const Tensor& b = l.getBias();
     std::vector<int> bd = b.getDims();
-    for (int i = 0; i < bd[0]; i++) {
-      if (!std::isfinite(b.at({i, 0}))) {
+    for (int i = 0; i < bd[1]; i++) {
+      if (!std::isfinite(b.at({0, i}))) {
         return false;
       }
     }
@@ -142,13 +142,13 @@ void Network::save(const std::string& path) const
   file << layers.size() << '\n';
 
   for (const Layer& l : layers) {
-    const Tensor& W = l.getWeights();   // (out x in)
+    const Tensor& W = l.getWeights();   // (in x out)
     const Tensor& b = l.getBias();
 
     std::vector<int> wd = W.getDims();
     std::vector<int> bd = b.getDims();
 
-    file << wd[1] << ' ' << wd[0] << ' '
+    file << wd[0] << ' ' << wd[1] << ' '
          << static_cast<int>(l.getActivation()) << '\n';
 
     for (int i = 0; i < wd[0]; i++) {
@@ -158,8 +158,8 @@ void Network::save(const std::string& path) const
       file << '\n';
     }
 
-    for (int i = 0; i < bd[0]; i++) {
-      file << b.at({i, 0}) << ' ';
+    for (int i = 0; i < bd[1]; i++) {
+      file << b.at({0, i}) << ' ';
     }
     file << '\n';
   }

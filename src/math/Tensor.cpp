@@ -141,7 +141,7 @@ void Tensor::randomize()
   assert(ndim >= 2);
 
   int64_t fanIn = 1;
-  for (int i = 1; i < ndim; i++) {
+  for (int i = 0; i < ndim - 1; i++) {
     fanIn *= shapes[i];
   }
 

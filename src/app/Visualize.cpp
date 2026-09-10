@@ -27,7 +27,7 @@ void showSample(Network& net, const MnistSet& test, int i)
 
   std::cout << "test[" << i << "]   actual " << test.labels[i]
             << "   predicted " << predicted
-            << "   confidence " << (100.0f * out.at({predicted, 0})) << "%"
+            << "   confidence " << (100.0f * out.at({0, predicted})) << "%"
             << (predicted == test.labels[i] ? "" : "   <-- wrong") << '\n';
 }
 

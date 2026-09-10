@@ -23,12 +23,12 @@ int argmax(const Tensor& t)
   std::vector<int> d = t.getDims();
 
   assert(d.size() == 2);
-  assert(d[1] == 1);
+  assert(d[0] == 1);
 
   int best = 0;
 
-  for (int i = 1; i < d[0]; i++) {
-    if (t.at({i, 0}) > t.at({best, 0})) {
+  for (int i = 1; i < d[1]; i++) {
+    if (t.at({0, i}) > t.at({0, best})) {
       best = i;
     }
   }
