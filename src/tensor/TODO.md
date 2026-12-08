@@ -16,7 +16,7 @@
 - [x] `at(&[usize])` — assert idx len == ndim and each idx < shape
 - [x] `set_at(&[usize], v)` — same asserts; write via `Arc::make_mut`
 
-## mod.rs — tests
+## tests.rs
 - [x] strides + numel for a 3D shape
 - [x] new tensor is all zeros
 - [x] `set_at` then `at` round trip
