@@ -70,9 +70,13 @@ impl Tensor {
         Self::from_vec(data, self.shape())
     }
 
-    // pub fn randomize(&mut self, rng: &mut Rng) {
-    //     asser!(self.ndim >= 2);
-    // }
+    pub fn randomize(&mut self, rng: &mut Rng) {
+        assert!(self.ndim >= 2);
+        let fan_in: usize = self.shape[..self.ndim - 1].iter().product();
+        let std = (2.0 / fan_in as f32).sqrt();
+        let data = (0..self.numel).map(|_| rng.normal(std)).collect();
+        *self = Self::from_vec(data, self.shape());
+    }
 
     pub fn transpose(&self) -> Self {
         assert!(self.ndim >= 2);
