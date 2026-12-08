@@ -27,3 +27,8 @@ compile_commands.json
 core
 vgcore.*
 perf.data*
+
+
+# Added by cargo
+
+/target
