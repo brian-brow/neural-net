@@ -193,3 +193,13 @@ fn ops_respect_offset() {
 fn ops_shape_mismatch_panics() {
     let _ = &Tensor::new(&[2, 3]) + &Tensor::new(&[3, 2]);
 }
+
+#[test]
+fn display_breaks_rows_and_matrices() {
+    assert_eq!(
+        arange(&[2, 2, 3]).to_string(),
+        "0 1 2\n3 4 5\n\n6 7 8\n9 10 11"
+    );
+    assert_eq!(arange(&[2, 3]).transpose().to_string(), "0 3\n1 4\n2 5");
+    assert_eq!(arange(&[3]).to_string(), "0 1 2");
+}

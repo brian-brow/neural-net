@@ -1,9 +1,12 @@
 use std::{
+    fmt,
     ops::{Add, Mul, Sub},
     sync::Arc,
 };
 
 use crate::rng::Rng;
+
+pub mod ops;
 
 pub const MAX_DIMS: usize = 8;
 
@@ -172,6 +175,7 @@ impl Tensor {
         i
     }
 
+    #[allow(clippy::needless_range_loop)]
     fn index_of(&self, idx: &[usize]) -> usize {
         assert_eq!(idx.len(), self.ndim);
         let mut i = self.offset;
@@ -228,6 +232,30 @@ impl Mul<f32> for &Tensor {
     type Output = Tensor;
     fn mul(self, rhs: f32) -> Tensor {
         self.map(|a| a * rhs)
+    }
+}
+
+impl fmt::Display for Tensor {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        for n in 0..self.numel {
+            if n > 0 {
+                let mut rem = n;
+                let mut rolled = false;
+                for d in (0..self.ndim).rev() {
+                    if rem % self.shape[d] != 0 {
+                        break;
+                    }
+                    rem /= self.shape[d];
+                    writeln!(f)?;
+                    rolled = true;
+                }
+                if !rolled {
+                    write!(f, " ")?;
+                }
+            }
+            write!(f, "{}", self.data[self.address_of(n)])?;
+        }
+        Ok(())
     }
 }
 
